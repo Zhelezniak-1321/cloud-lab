@@ -1,0 +1,26 @@
+{
+  "openapi": "3.0.3",
+  "info": { "title": "cloud-lab API", "version": "1.0.0", "description": "REST API: користувачі та пости. POST /posts вимагає JWT (POST /auth/token)." },
+  "components": {
+    "securitySchemes": { "bearer": { "type": "http", "scheme": "bearer", "bearerFormat": "JWT" } },
+    "schemas": {
+      "User": { "type": "object", "properties": { "id": {"type": "integer"}, "name": {"type": "string"}, "email": {"type": "string"}, "created_at": {"type": "string", "format": "date-time"} } },
+      "NewUser": { "type": "object", "required": ["name", "email"], "properties": { "name": {"type": "string"}, "email": {"type": "string"} } },
+      "Post": { "type": "object", "properties": { "id": {"type": "integer"}, "author_id": {"type": "integer"}, "title": {"type": "string"}, "body": {"type": "string"}, "created_at": {"type": "string", "format": "date-time"} } },
+      "NewPost": { "type": "object", "required": ["title", "body"], "properties": { "title": {"type": "string"}, "body": {"type": "string"} } },
+      "Error": { "type": "object", "properties": { "error": {"type": "string"} } }
+    }
+  },
+  "paths": {
+    "/health": { "get": { "summary": "Перевірка стану (використовує health probe)", "responses": { "200": { "description": "OK" } } } },
+    "/users": { "post": { "summary": "Створити користувача", "requestBody": { "required": true, "content": { "application/json": { "schema": { "$ref": "#/components/schemas/NewUser" } } } }, "responses": { "201": { "description": "Створено", "content": { "application/json": { "schema": { "$ref": "#/components/schemas/User" } } } }, "400": { "description": "Помилка валідації" } } } },
+    "/users/{id}": { "get": { "summary": "Користувач за id", "parameters": [{ "name": "id", "in": "path", "required": true, "schema": {"type": "integer"} }], "responses": { "200": { "description": "OK", "content": { "application/json": { "schema": { "$ref": "#/components/schemas/User" } } } }, "404": { "description": "Не знайдено" } } } },
+    "/auth/token": { "post": { "summary": "Отримати JWT за email користувача", "requestBody": { "required": true, "content": { "application/json": { "schema": { "type": "object", "properties": { "email": {"type": "string"} } } } } }, "responses": { "200": { "description": "Токен" }, "401": { "description": "Невідомий користувач" } } } },
+    "/posts": {
+      "get": { "summary": "Список постів (кешується, cache-aside)", "parameters": [{ "name": "limit", "in": "query", "schema": {"type": "integer", "default": 20} }], "responses": { "200": { "description": "OK", "content": { "application/json": { "schema": { "type": "array", "items": { "$ref": "#/components/schemas/Post" } } } } } } },
+      "post": { "summary": "Створити пост (потрібен JWT)", "security": [{ "bearer": [] }], "requestBody": { "required": true, "content": { "application/json": { "schema": { "$ref": "#/components/schemas/NewPost" } } } }, "responses": { "201": { "description": "Створено" }, "401": { "description": "Немає або невалідний токен", "content": { "application/json": { "schema": { "$ref": "#/components/schemas/Error" } } } } } }
+    },
+    "/posts/{id}": { "get": { "summary": "Пост за id", "parameters": [{ "name": "id", "in": "path", "required": true, "schema": {"type": "integer"} }], "responses": { "200": { "description": "OK" }, "404": { "description": "Не знайдено" } } } },
+    "/cache/stats": { "get": { "summary": "Статистика кешу поточного процесу", "responses": { "200": { "description": "OK" } } } }
+  }
+}
