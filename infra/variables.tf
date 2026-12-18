@@ -6,7 +6,7 @@ variable "subscription_id" {
 variable "location" {
   description = "Регіон Azure для всіх ресурсів"
   type        = string
-  default     = "germanywestcentral"
+  default     = "spaincentral"
 }
 
 variable "prefix" {
