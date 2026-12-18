@@ -1,0 +1,62 @@
+name: deploy
+
+on:
+  push:
+    branches: [main]
+    paths-ignore: ["docs/**", "**.md", "loadtest/**", "infra/**"]
+  workflow_dispatch:
+
+permissions:
+  id-token: write   # OIDC-токен для входу в Azure
+  contents: read
+
+env:
+  IMAGE: ${{ vars.ACR_LOGIN_SERVER }}/cloudlab-api:${{ github.sha }}
+
+jobs:
+  build-and-deploy:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Azure login (OIDC)
+        uses: azure/login@v2
+        with:
+          client-id: ${{ vars.AZURE_CLIENT_ID }}
+          tenant-id: ${{ vars.AZURE_TENANT_ID }}
+          subscription-id: ${{ vars.AZURE_SUBSCRIPTION_ID }}
+
+      - name: Build image
+        run: docker build --build-arg APP_VERSION=${{ github.sha }} -t "$IMAGE" .
+
+      - name: Push image to ACR
+        run: |
+          ACR="${{ vars.ACR_LOGIN_SERVER }}"
+          az acr login --name "${ACR%%.*}"
+          docker push "$IMAGE"
+
+      - name: Update Container App
+        id: update
+        run: |
+          # перший запуск: застосунку ще немає - його створить terraform apply з цим тегом
+          if ! az containerapp show -n "${{ vars.CONTAINER_APP_NAME }}" -g "${{ vars.RESOURCE_GROUP }}" -o none 2>/dev/null; then
+            echo "Container App not created yet; image pushed: $IMAGE"
+            echo "skip=true" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          az containerapp update \
+            --name "${{ vars.CONTAINER_APP_NAME }}" \
+            --resource-group "${{ vars.RESOURCE_GROUP }}" \
+            --image "$IMAGE"
+
+      - name: Smoke test
+        if: steps.update.outputs.skip != 'true'
+        run: |
+          URL=$(az containerapp show -n "${{ vars.CONTAINER_APP_NAME }}" -g "${{ vars.RESOURCE_GROUP }}" --query properties.configuration.ingress.fqdn -o tsv)
+          for i in $(seq 1 30); do
+            v=$(curl -fsS "https://$URL/health" | jq -r .version || true)
+            echo "attempt $i: version=$v"
+            [ "$v" = "${{ github.sha }}" ] && exit 0
+            sleep 10
+          done
+          exit 1
