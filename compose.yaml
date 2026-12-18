@@ -1,0 +1,28 @@
+services:
+  db:
+    image: postgres:16.4
+    environment:
+      POSTGRES_USER: cloudlab
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD in .env}
+      POSTGRES_DB: cloudlab
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U cloudlab -d cloudlab"]
+      interval: 3s
+      retries: 20
+
+  app:
+    build: .
+    environment:
+      DATABASE_URL: postgresql://cloudlab:${POSTGRES_PASSWORD}@db:5432/cloudlab
+      JWT_SECRET: ${JWT_SECRET:-local-dev-secret-change-me}
+      CACHE_TTL: ${CACHE_TTL:-30}
+    ports:
+      - "8000:8000"
+    depends_on:
+      db:
+        condition: service_healthy
+
+volumes:
+  pgdata:
