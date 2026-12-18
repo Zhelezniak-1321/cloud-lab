@@ -21,7 +21,8 @@ variable "alert_email" {
 }
 
 variable "github_repo" {
-  description = "Репозиторій GitHub у форматі owner/name - для OIDC федерації"
+  # нові репозиторії GitHub передають у claim `sub` незмінні id: owner@<owner_id>/name@<repo_id>
+  description = "Репозиторій GitHub так, як він записаний у claim sub OIDC-токена (owner/name або owner@id/name@id)"
   type        = string
 }
 
