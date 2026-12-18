@@ -157,7 +157,8 @@ def health():
 
 @app.get("/")
 def index():
-    return jsonify(service="cloud-lab", version=APP_VERSION, docs="/docs")
+    return jsonify(service="cloud-lab", message="Hello from Azure Container Apps, deployed by GitHub Actions",
+                   version=APP_VERSION, docs="/docs")
 
 
 @app.post("/users")
