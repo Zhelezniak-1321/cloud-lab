@@ -72,6 +72,9 @@ k6 run -e BASE_URL=<app_url> -e VUS=40 loadtest/script.js
 - API в хмарі, 401 без токена, база без публічного доступу: [docs/img/cloud-checks.jpg](docs/img/cloud-checks.jpg)
 - CD: push у `main` → GitHub Actions: [docs/img/cd-run.jpg](docs/img/cd-run.jpg)
 - Нова версія на публічній адресі: [docs/img/cd-new-version.jpg](docs/img/cd-new-version.jpg)
+- Дашборд (екземпляри, CPU, запити, CPU бази): [docs/img/dashboard.png](docs/img/dashboard.png)
+- Лист алерту «Fired»: [docs/img/alert-fired.webp](docs/img/alert-fired.webp)
+- CPU бази під навантаженням: [docs/img/db-cpu.png](docs/img/db-cpu.png)
 
 ## Прибирання
 Щоб не витрачати кошти: `cd infra && terraform destroy`.
